@@ -1,9 +1,9 @@
 name: Update badges
 on:
-    schedule: # run workflow based on schedule
-      - cron: '0 18 * 12 *'                      # every day of December at 6pm UTC
+  schedule: # run workflow based on schedule
+    - cron: '0 18 * 12 *'                      # every day of December at 6pm UTC
 
-    workflow_dispatch:                             # allow to manually start the workflow
+  workflow_dispatch:                             # allow to manually start the workflow
 
   # push:                                          # (disabled) run on push, be careful with this setting
   # as the workflow should only be triggered at a rate lower than
@@ -18,8 +18,8 @@ jobs:
         with:
           userid: ${{ secrets.AOC_USERID }}
           session: ${{ secrets.AOC_SESSION }}
-          year: 2025
-          starsRegex: '(?<=https:\/\/img\.shields\.io\/badge\/2025-)[0-9]+(?=\/[0-9]+_⭐-dodgerblue)' # regex to find the badge
+          year: 2026
+          starsRegex: '(?<=https:\/\/img\.shields\.io\/badge\/2026-)[0-9]+(?=\/[0-9]+_⭐-dodgerblue)' # regex to find the badge
 
       - uses: stefanzweifel/git-auto-commit-action@v5.0.1     # push these local changes
         with:
