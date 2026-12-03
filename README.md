@@ -1,7 +1,7 @@
 # 🎄 Advent of Code 🎅
 
 [![Tests](https://github.com/cicaleseandrea/advent-of-code/actions/workflows/gradle.yml/badge.svg)](https://github.com/cicaleseandrea/advent-of-code/actions/workflows/gradle.yml)
-[![Stars Total]( https://img.shields.io/badge/Total_stars-524/548_⭐-dodgerblue?logo=adventofcode)](https://adventofcode.com/events)
+[![Stars Total]( https://img.shields.io/badge/Total_stars-530/548_⭐-dodgerblue?logo=adventofcode)](https://adventofcode.com/events)
 
 My [Advent of Code](https://adventofcode.com/) solutions in Java.
 
