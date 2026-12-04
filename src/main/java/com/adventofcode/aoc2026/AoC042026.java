@@ -26,23 +26,28 @@ class AoC042026 implements Solution {
     return Utils.itoa( result );
   }
 
-  private static int getMinimumLength(final String barcode, final int length) {
+  private static boolean isValidLength(final String barcode, final int length) {
     final char[] instructions = barcode.substring( 0, length ).toCharArray();
-    for ( int i = 0; i < barcode.length(); i += length ) {
+    for ( int i = length; i < barcode.length(); i += length ) {
       for ( int j = 0; j < length && i + j < barcode.length(); j++ ) {
         final char instruction = instructions[j];
         final char colour = barcode.charAt( i + j );
         if ( instruction == QUESTION_MARK ) {
           instructions[j] = colour;
         } else if ( colour != QUESTION_MARK && colour != instruction ) {
-          return getMinimumLength( barcode, length + 1 );
+          return false;
         }
       }
     }
-    return length;
+    return true;
   }
 
   private static int getMinimumLength(final String barcode) {
-    return getMinimumLength( barcode, 1 );
+    for ( int length = 1; length < barcode.length(); length++ ) {
+      if ( isValidLength( barcode, length ) ) {
+        return length;
+      }
+    }
+    return barcode.length();
   }
 }
