@@ -5,7 +5,7 @@
 
 My [Advent of Code](https://adventofcode.com/) solutions in Java.
 
-|                                                                 |                                                                  | [![Stars 2026]( https://img.shields.io/badge/2026-10/24_⭐-dodgerblue?logo=adventofcode)](https://adventofcode.com/2026) |                                                                  |
+|                                                                 |                                                                  | [![Stars 2026]( https://img.shields.io/badge/2026-12/24_⭐-dodgerblue?logo=adventofcode)](https://adventofcode.com/2026) |                                                                  |
 |-----------------------------------------------------------------|------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
 | [Day 1](/src/main/java/com/adventofcode/aoc2026/AoC012026.java) | [Day 2](/src/main/java/com/adventofcode/aoc2026/AoC022026.java)  | [Day 3](/src/main/java/com/adventofcode/aoc2026/AoC032026.java)                                                         | [Day 4](/src/main/java/com/adventofcode/aoc2026/AoC042026.java)  |
 | [Day 5](/src/main/java/com/adventofcode/aoc2026/AoC052026.java) | [Day 6](/src/main/java/com/adventofcode/aoc2026/AoC062026.java)  | [Day 7](/src/main/java/com/adventofcode/aoc2026/AoC072026.java)                                                         | [Day 8](/src/main/java/com/adventofcode/aoc2026/AoC082026.java)  |
