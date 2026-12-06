@@ -1,7 +1,6 @@
 package com.adventofcode.aoc2026;
 
 import static com.adventofcode.utils.GraphUtils.computeShortestPaths;
-import static java.util.Comparator.comparingLong;
 import static java.util.function.Predicate.not;
 
 import com.adventofcode.Solution;
@@ -36,18 +35,17 @@ class AoC062026 implements Solution {
   private String solve(final Stream<String> input, final boolean first) {
     final List<String> inputList = input.toList();
     final Graph<Integer> graph = getGraph( inputList );
-    final List<Integer> corners = graph.nodes().stream()
-        .filter( n -> graph.degree( n ) == 2 )
-        .toList();
-    Preconditions.checkArgument( corners.size() == 4 );
     if ( first ) {
-      return getCenter( graph, corners );
+      return getCenter( graph );
     } else {
-      return getCoordinates( graph, corners, inputList.size() < 10 );
+      return getCoordinates( graph, inputList.size() < 10 );
     }
   }
 
-  private static String getCenter(final Graph<Integer> graph, final List<Integer> corners) {
+  private static String getCenter(final Graph<Integer> graph) {
+    final List<Integer> corners = graph.nodes().stream()
+        .filter( n -> isCorner( graph, n ) )
+        .toList();
     final var cornersShortestPaths = corners.stream()
         .map( corner -> computeShortestPaths( corner, graph::adjacentNodes ) )
         .toList();
@@ -69,21 +67,19 @@ class AoC062026 implements Solution {
     return Utils.itoa( result.keySet().iterator().next() );
   }
 
-  private static String getCoordinates(final Graph<Integer> graph, final List<Integer> corners,
-      final boolean test) {
-    final int goal = test ? 7 : 2026;
+  private static String getCoordinates(final Graph<Integer> graph, final boolean test) {
+    Integer[][] grid = getGrid( graph );
     final Point expectedOne = test ? new Point( 11, 20 ) : new Point( 47, 30 );
     final Point expectedTwo = test ? new Point( 10, 22 ) : new Point( 29, 59 );
     final Point expectedThree = test ? new Point( 12, 20 ) : new Point( 56, 35 );
-    Integer[][] grid = getGrid( graph, corners );
     Point shift = new Point( 0, 0 );
     // check all grid rotations and mirroring until a result is found
     for ( int i = 0; i < 8; i++ ) {
       if ( i == 4 ) {
         grid = mirror( grid );
       }
-      final Point actualOne = findCoordinates( grid, 1 );
-      shift = new Point( actualOne.i() - expectedOne.i(), actualOne.j() - expectedOne.j() );
+      final Point shiftedOne = findCoordinates( grid, 1 );
+      shift = new Point( shiftedOne.i() - expectedOne.i(), shiftedOne.j() - expectedOne.j() );
       final Optional<Integer> shiftedTwo = getNode( grid, expectedTwo.add( shift ) );
       final Optional<Integer> shiftedThree = getNode( grid, expectedThree.add( shift ) );
       if ( shiftedTwo.orElse( 0 ) == 2 && shiftedThree.orElse( 0 ) == 3 ) {
@@ -91,41 +87,37 @@ class AoC062026 implements Solution {
       }
       grid = rotateClockwise( grid );
     }
+    final int goal = test ? 7 : 2026;
     final Point shiftedGoal = findCoordinates( grid, goal );
     return (shiftedGoal.i() - shift.i()) + "," + (shiftedGoal.j() - shift.j());
   }
 
-  private static Integer[][] getGrid(final Graph<Integer> graph, final List<Integer> corners) {
-    final int cornerOne = corners.get( 0 );
-    final Map<Integer, Long> cornerOneShortestPaths = computeShortestPaths( cornerOne,
-        graph::adjacentNodes );
-    // find a corner on the same row, i.e. one of the two closest corners
-    final int cornerTwo = corners.subList( 1, corners.size() ).stream()
-        .min( comparingLong( cornerOneShortestPaths::get ) ).orElseThrow();
-    final Map<Integer, Long> cornerTwoShortestPaths = computeShortestPaths( cornerTwo,
-        graph::adjacentNodes );
-    // the number of columns and rows can be calculated from the distance between the two corners
-    final int cols = cornerOneShortestPaths.get( cornerTwo ).intValue() + 1;
-    final int rows = graph.nodes().size() / cols;
-    final Integer[][] grid = new Integer[rows][cols];
+  private static Integer[][] getGrid(final Graph<Integer> graph) {
+    final int length = (int) Math.sqrt( graph.nodes().size() );
+    final Integer[][] grid = new Integer[length][length];
     final Set<Integer> visited = new HashSet<>();
-    // start from a corner
-    int rowStart = cornerOne;
-    for ( int i = 0; i < rows; i++ ) {
-      // start on the new row
-      int node = rowStart;
-      for ( int j = 0; j < cols; j++ ) {
-        if ( j == 0 ) {
-          // the next row will start from the adjacent node that is farthest from the other corner
-          rowStart = graph.adjacentNodes( node ).stream()
-              .max( comparingLong( cornerTwoShortestPaths::get ) ).orElseThrow();
+    for ( int i = 0; i < length; i++ ) {
+      for ( int j = 0; j < length; j++ ) {
+        if ( i == 0 ) {
+          if ( j == 0 ) {
+            // start from a corner
+            grid[i][j] = graph.nodes().stream()
+                .filter( n -> isCorner( graph, n ) )
+                .findAny().orElseThrow();
+          } else {
+            // move to the unvisited node that is an edge or a corner, i.e. on the same row
+            grid[i][j] = graph.adjacentNodes( grid[i][j - 1] ).stream()
+                .filter( not( visited::contains ) )
+                .filter( n -> isEdge( graph, n ) || isCorner( graph, n ) )
+                .findAny().orElseThrow();
+          }
+        } else {
+          // move to the unvisited node from the row above
+          grid[i][j] = graph.adjacentNodes( grid[i - 1][j] ).stream()
+              .filter( not( visited::contains ) )
+              .findAny().orElseThrow();
         }
-        grid[i][j] = node;
-        visited.add( node );
-        // move to the adjacent unvisited node that is closer to the other corner, i.e. on the same row
-        node = graph.adjacentNodes( node ).stream()
-            .filter( not( visited::contains ) )
-            .min( comparingLong( cornerTwoShortestPaths::get ) ).orElse( -1 );
+        visited.add( grid[i][j] );
       }
     }
     return grid;
@@ -173,6 +165,14 @@ class AoC062026 implements Solution {
       }
     }
     return nextGrid;
+  }
+
+  private static boolean isCorner(final Graph<Integer> graph, final int node) {
+    return graph.degree( node ) == 2;
+  }
+
+  private static boolean isEdge(final Graph<Integer> graph, final int node) {
+    return graph.degree( node ) == 3;
   }
 
   private static Graph<Integer> getGraph(final List<String> input) {
