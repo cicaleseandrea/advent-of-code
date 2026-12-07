@@ -1,20 +1,15 @@
 package com.adventofcode.aoc2026;
 
-import static com.adventofcode.utils.GraphUtils.computeShortestPaths;
 import static java.util.function.Predicate.not;
 
 import com.adventofcode.Solution;
 import com.adventofcode.utils.Point;
 import com.adventofcode.utils.Utils;
-import com.google.common.base.Preconditions;
 import com.google.common.graph.Graph;
 import com.google.common.graph.GraphBuilder;
 import com.google.common.graph.ImmutableGraph.Builder;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -35,40 +30,15 @@ class AoC062026 implements Solution {
   private String solve(final Stream<String> input, final boolean first) {
     final List<String> inputList = input.toList();
     final Graph<Integer> graph = getGraph( inputList );
+    final Integer[][] grid = getGrid( graph );
     if ( first ) {
-      return getCenter( graph );
+      return Utils.itoa( grid[grid.length / 2][grid[0].length / 2] );
     } else {
-      return getCoordinates( graph, inputList.size() < 10 );
+      return getCoordinates( grid, inputList.size() < 10 );
     }
   }
 
-  private static String getCenter(final Graph<Integer> graph) {
-    final List<Integer> corners = graph.nodes().stream()
-        .filter( n -> isCorner( graph, n ) )
-        .toList();
-    final var cornersShortestPaths = corners.stream()
-        .map( corner -> computeShortestPaths( corner, graph::adjacentNodes ) )
-        .toList();
-    final Map<Integer, Long> result = cornersShortestPaths.get( 0 );
-    // the center is the point with same distance from 3 corners
-    cornersShortestPaths.subList( 1, 3 )
-        .forEach( cornerShortestPaths -> {
-          final Iterator<Entry<Integer, Long>> resultIterator = result.entrySet().iterator();
-          while ( resultIterator.hasNext() ) {
-            final Entry<Integer, Long> nodeWithDistance = resultIterator.next();
-            final int node = nodeWithDistance.getKey();
-            final long distanceFromCorner = nodeWithDistance.getValue();
-            if ( cornerShortestPaths.get( node ) != distanceFromCorner ) {
-              resultIterator.remove();
-            }
-          }
-        } );
-    Preconditions.checkArgument( result.size() == 1 );
-    return Utils.itoa( result.keySet().iterator().next() );
-  }
-
-  private static String getCoordinates(final Graph<Integer> graph, final boolean test) {
-    Integer[][] grid = getGrid( graph );
+  private static String getCoordinates(Integer[][] grid, final boolean test) {
     final Point expectedOne = test ? new Point( 11, 20 ) : new Point( 47, 30 );
     final Point expectedTwo = test ? new Point( 10, 22 ) : new Point( 29, 59 );
     final Point expectedThree = test ? new Point( 12, 20 ) : new Point( 56, 35 );
