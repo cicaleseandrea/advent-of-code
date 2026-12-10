@@ -22,7 +22,7 @@ public class GraphUtils {
   public static <T> Map<T, Long> computeShortestPaths(final T start, final Predicate<T> end,
       final Function<T, Collection<T>> getNeighbours) {
     //unweighted graph
-    return computeShortestPathsInternal( start, end, getNeighbours, null );
+    return computeShortestPathsInternal( start, end, getNeighbours, null, null );
   }
 
   public static <T> Map<T, Long> computeShortestPaths(final T start, final Predicate<T> end,
@@ -30,7 +30,14 @@ public class GraphUtils {
       final ToLongFunction<T> getNeighbourDistance) {
     //weighted graph
     Preconditions.checkNotNull( getNeighbourDistance );
-    return computeShortestPathsInternal( start, end, getNeighbours, getNeighbourDistance );
+    return computeShortestPathsInternal( start, end, getNeighbours, getNeighbourDistance, null );
+  }
+
+  public static <T> Map<T, Long> computeShortestPathsAStar(final T start, final Predicate<T> end,
+      final Function<T, Collection<T>> getNeighbours, final ToLongFunction<T> heuristic) {
+    //unweighted graph with heuristic
+    Preconditions.checkNotNull( heuristic );
+    return computeShortestPathsInternal( start, end, getNeighbours, null, heuristic );
   }
 
   public static <T> Map<T, Long> computeShortestPaths(final T start,
@@ -58,6 +65,13 @@ public class GraphUtils {
     return getShortest( distances, end );
   }
 
+  public static <T> long computeShortestPathAStar(final T start, final Predicate<T> end,
+      final Function<T, Collection<T>> getNeighbours, final ToLongFunction<T> heuristic) {
+    final Map<T, Long> distances = computeShortestPathsAStar( start, end, getNeighbours,
+        heuristic );
+    return getShortest( distances, end );
+  }
+
   public static <T> Set<T> fill(final T start, final Function<T, Collection<T>> getNeighbours) {
     return computeShortestPaths( start, end -> false, getNeighbours ).keySet();
   }
@@ -70,17 +84,26 @@ public class GraphUtils {
 
   private static <T> Map<T, Long> computeShortestPathsInternal(final T start,
       final Predicate<T> end, final Function<T, Collection<T>> getNeighbours,
-      ToLongFunction<T> getNeighbourDistance) {
+      ToLongFunction<T> getNeighbourDistance, final ToLongFunction<T> heuristic) {
     final Map<T, Long> distances = new HashMap<>();
     distances.put( start, 0L );
     final Queue<T> queue;
     if ( getNeighbourDistance == null ) {
-      //unweighted graph: BFS
-      queue = new LinkedList<>();
+      //unweighted graph
       getNeighbourDistance = n -> 1L;
-    } else {
+      if ( heuristic == null ) {
+        //unweighted graph: BFS
+        queue = new LinkedList<>();
+      } else {
+        //A*: use heuristic
+        queue = new PriorityQueue<>(
+            comparingLong( n -> distances.get( n ) + heuristic.applyAsLong( n ) ) );
+      }
+    } else if ( heuristic == null ) {
       //weighted graph: Dijkstra
       queue = new PriorityQueue<>( comparingLong( distances::get ) );
+    } else {
+      throw new IllegalArgumentException( "A* currently only supported for unweighted graph" );
     }
     queue.add( start );
 
