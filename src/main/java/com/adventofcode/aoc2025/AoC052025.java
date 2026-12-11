@@ -38,7 +38,7 @@ class AoC052025 implements Solution {
     } else {
       result = mergedRanges
           .stream()
-          .mapToLong( range -> range.end() - range.start() + 1 )
+          .mapToLong( Range::size )
           .sum();
     }
     return itoa( result );
