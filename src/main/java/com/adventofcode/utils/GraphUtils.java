@@ -12,6 +12,7 @@ import java.util.Queue;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.ToLongBiFunction;
 import java.util.function.ToLongFunction;
 
 public class GraphUtils {
@@ -27,7 +28,7 @@ public class GraphUtils {
 
   public static <T> Map<T, Long> computeShortestPaths(final T start, final Predicate<T> end,
       final Function<T, Collection<T>> getNeighbours,
-      final ToLongFunction<T> getNeighbourDistance) {
+      final ToLongBiFunction<T, T> getNeighbourDistance) {
     //weighted graph
     Preconditions.checkNotNull( getNeighbourDistance );
     return computeShortestPathsInternal( start, end, getNeighbours, getNeighbourDistance, null );
@@ -47,7 +48,7 @@ public class GraphUtils {
 
   public static <T> Map<T, Long> computeShortestPaths(final T start,
       final Function<T, Collection<T>> getNeighbours,
-      final ToLongFunction<T> getNeighbourDistance) {
+      final ToLongBiFunction<T, T> getNeighbourDistance) {
     return computeShortestPaths( start, end -> false, getNeighbours, getNeighbourDistance );
   }
 
@@ -59,7 +60,7 @@ public class GraphUtils {
 
   public static <T> long computeShortestPath(final T start, final Predicate<T> end,
       final Function<T, Collection<T>> getNeighbours,
-      final ToLongFunction<T> getNeighbourDistance) {
+      final ToLongBiFunction<T, T> getNeighbourDistance) {
     final Map<T, Long> distances = computeShortestPaths( start, end, getNeighbours,
         getNeighbourDistance );
     return getShortest( distances, end );
@@ -77,20 +78,20 @@ public class GraphUtils {
   }
 
   public static <T> Set<T> fill(final T start, final Function<T, Collection<T>> getNeighbours,
-      final ToLongFunction<T> getNeighbourDistance) {
+      final ToLongBiFunction<T, T> getNeighbourDistance) {
     return computeShortestPaths( start, end -> false, getNeighbours,
         getNeighbourDistance ).keySet();
   }
 
   private static <T> Map<T, Long> computeShortestPathsInternal(final T start,
       final Predicate<T> end, final Function<T, Collection<T>> getNeighbours,
-      ToLongFunction<T> getNeighbourDistance, final ToLongFunction<T> heuristic) {
+      ToLongBiFunction<T, T> getNeighbourDistance, final ToLongFunction<T> heuristic) {
     final Map<T, Long> distances = new HashMap<>();
     distances.put( start, 0L );
     final Queue<T> queue;
     if ( getNeighbourDistance == null ) {
       //unweighted graph
-      getNeighbourDistance = n -> 1L;
+      getNeighbourDistance = (curr, next) -> 1L;
       if ( heuristic == null ) {
         //unweighted graph: BFS
         queue = new LinkedList<>();
@@ -113,7 +114,7 @@ public class GraphUtils {
         return distances;
       }
       for ( final T neighbour : getNeighbours.apply( curr ) ) {
-        final long neighbourDistance = getNeighbourDistance.applyAsLong( neighbour );
+        final long neighbourDistance = getNeighbourDistance.applyAsLong( curr, neighbour );
         final long newDistance = distances.get( curr ) + neighbourDistance;
         if ( newDistance < distances.getOrDefault( neighbour, Long.MAX_VALUE ) ) {
           //update distance
