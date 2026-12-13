@@ -33,7 +33,7 @@ public class AoC072026Test extends AbstractSolutionTest {
                 D is between E and B
                 """, "10185,13797"},
         {FIRST, getInput( INSTANCE ), "16465,19237"},
-        {SECOND, getInput( INSTANCE ), "16465,19237"}
+        {SECOND, getInput( INSTANCE ), "11489,10361"}
     } );
   }
 }

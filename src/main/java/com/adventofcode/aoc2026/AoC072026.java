@@ -1,15 +1,16 @@
 package com.adventofcode.aoc2026;
 
+import static java.lang.Double.NEGATIVE_INFINITY;
+import static java.lang.Double.POSITIVE_INFINITY;
+
 import com.adventofcode.Solution;
-import com.adventofcode.utils.Point;
 import com.adventofcode.utils.Utils;
-import com.google.common.collect.ArrayListMultimap;
+import com.google.ortools.Loader;
+import com.google.ortools.linearsolver.MPConstraint;
+import com.google.ortools.linearsolver.MPSolver;
+import com.google.ortools.linearsolver.MPVariable;
 import java.util.HashMap;
-import java.util.LinkedList;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.function.Function;
 import java.util.stream.Stream;
 
 class AoC072026 implements Solution {
@@ -25,78 +26,91 @@ class AoC072026 implements Solution {
   }
 
   private String solve(final Stream<String> input, final boolean first) {
-    final List<LocationInstruction> locationInstructions = input.map( this::getLocationInstruction )
-        .toList();
-    final ArrayListMultimap<String, LocationInstruction> dependents = ArrayListMultimap.create();
-    locationInstructions.forEach( l -> l.needed().forEach( n -> dependents.put( n, l ) ) );
-    final LinkedList<LocationInstruction> queue = new LinkedList<>();
-    locationInstructions.stream().filter( instr -> instr.needed().isEmpty() ).forEach( queue::add );
-    final Map<String, Point> knownLocations = new HashMap<>();
-    while ( !queue.isEmpty() ) {
-      final LocationInstruction curr = queue.remove();
-      knownLocations.put( curr.name, curr.compute( knownLocations ) );
-      dependents.get( curr.name ).forEach( unblocked -> {
-        if ( unblocked.needed.stream().allMatch( knownLocations::containsKey ) ) {
-          queue.add( unblocked );
-        }
-      } );
+    // import native libraries needed for using ortools
+    Loader.loadNativeLibraries();
+    // create the linear solver
+    MPSolver solver = MPSolver.createSolver( "GLOP" );
+    if ( solver == null ) {
+      throw new IllegalArgumentException( "Could not create solver using ortools" );
     }
-    final Point result = knownLocations.get( "SHOVEL" );
-    return result.i() + "," + result.j();
+
+    final HashMap<String, MPVariable> variables = new HashMap<>();
+    input.forEach( line -> addInstruction( line, variables, solver ) );
+
+    // solve the problem
+    final MPSolver.ResultStatus resultStatus = solver.solve();
+    final String goal = first ? "SHOVEL" : "X";
+    final long coordI = (long) variables.get( goal + "i" ).solutionValue();
+    final long coordJ = (long) variables.get( goal + "j" ).solutionValue();
+    return coordI + "," + coordJ;
   }
 
-  private LocationInstruction getLocationInstruction(final String line) {
+  private static void addInstruction(final String line, final HashMap<String, MPVariable> variables,
+      final MPSolver solver) {
     final List<Long> numbers = Utils.toLongList( line );
     final List<String> words = Utils.splitOnTabOrSpace( line );
-    final String name = words.get( 0 );
+    final String location = words.get( 0 );
+    // constraints represent a location instruction
     if ( words.get( 2 ).equals( "at" ) ) {
-      return new LocationInstruction( name, Instruction.AT,
-          new Point( numbers.get( 0 ).intValue(), numbers.get( 1 ).intValue() ) );
-    } else if ( words.get( 2 ).equals( "between" ) ) {
-      return new LocationInstruction( name, Instruction.BETWEEN,
-          List.of( words.get( 3 ), words.get( 5 ) ) );
+      addConstraintAt( location, numbers.get( 0 ), numbers.get( 1 ), variables, solver );
+    } else if ( words.get( 3 ).equals( "from" ) ) {
+      final String offset = words.get( 4 );
+      addConstraintFrom( location, offset, numbers.get( 0 ), numbers.get( 1 ), variables, solver );
     } else {
-      return new LocationInstruction( name, Instruction.FROM,
-          new Point( numbers.get( 0 ).intValue(), numbers.get( 1 ).intValue() ),
-          List.of( words.get( 4 ) ) );
+      final String lowerBound = words.get( 3 );
+      final String upperBound = words.get( 5 );
+      addConstraintBetween( location, lowerBound, upperBound, variables, solver );
     }
   }
 
-  private enum Instruction {
-    AT( points -> points.get( 0 ) ),
-    FROM( points -> points.get( 0 ).add( points.get( 1 ) ) ),
-    BETWEEN( points -> {
-      final Point sum = points.get( 0 ).add( points.get( 1 ) );
-      return new Point( sum.i() / 2, sum.j() / 2 );
-    } );
+  private static void addConstraintAt(final String location, final long i, final long j,
+      final HashMap<String, MPVariable> variables, final MPSolver solver) {
+    addVariables( location, variables, solver );
 
-    private final Function<List<Point>, Point> instruction;
+    MPConstraint constrI = solver.makeConstraint( i, i );
+    constrI.setCoefficient( variables.get( location + "i" ), 1.0 );
 
-    Instruction(Function<List<Point>, Point> instruction) {
-      this.instruction = instruction;
-    }
-
-    public Point apply(final List<Point> inputPoints) {
-      return instruction.apply( inputPoints );
-    }
+    MPConstraint constrJ = solver.makeConstraint( j, j );
+    constrJ.setCoefficient( variables.get( location + "j" ), 1.0 );
   }
 
-  private record LocationInstruction(String name, Instruction instruction, Point known,
-                                     List<String> needed) {
+  private static void addConstraintFrom(final String location, final String offset, final long i,
+      final long j, final HashMap<String, MPVariable> variables, final MPSolver solver) {
+    addVariables( location, variables, solver );
+    addVariables( offset, variables, solver );
 
-    LocationInstruction(String name, Instruction instruction, Point known) {
-      this( name, instruction, known, List.of() );
-    }
+    MPConstraint constrI = solver.makeConstraint( i, i );
+    constrI.setCoefficient( variables.get( location + "i" ), 1.0 );
+    constrI.setCoefficient( variables.get( offset + "i" ), -1.0 );
 
-    LocationInstruction(String name, Instruction instruction, List<String> needed) {
-      this( name, instruction, null, needed );
-    }
+    MPConstraint constrJ = solver.makeConstraint( j, j );
+    constrJ.setCoefficient( variables.get( location + "j" ), 1.0 );
+    constrJ.setCoefficient( variables.get( offset + "j" ), -1.0 );
+  }
 
-    Point compute(Map<String, Point> locations) {
-      final Stream<Point> neededPoints = needed.stream().map( locations::get );
-      final List<Point> inputPoints = Stream.concat( Stream.of( known ), neededPoints )
-          .filter( Objects::nonNull ).toList();
-      return instruction.apply( inputPoints );
-    }
+  private static void addConstraintBetween(final String location, final String lowerBound,
+      final String upperBound, final HashMap<String, MPVariable> variables, final MPSolver solver) {
+    addVariables( location, variables, solver );
+    addVariables( lowerBound, variables, solver );
+    addVariables( upperBound, variables, solver );
+
+    MPConstraint constrI = solver.makeConstraint( 0.0, 0.0 );
+    constrI.setCoefficient( variables.get( location + "i" ), 2.0 );
+    constrI.setCoefficient( variables.get( lowerBound + "i" ), -1.0 );
+    constrI.setCoefficient( variables.get( upperBound + "i" ), -1.0 );
+
+    MPConstraint constrJ = solver.makeConstraint( 0.0, 0.0 );
+    constrJ.setCoefficient( variables.get( location + "j" ), 2.0 );
+    constrJ.setCoefficient( variables.get( lowerBound + "j" ), -1.0 );
+    constrJ.setCoefficient( variables.get( upperBound + "j" ), -1.0 );
+  }
+
+  private static void addVariables(final String name, final HashMap<String, MPVariable> variables,
+      final MPSolver solver) {
+    // each variable represents a location's i or j
+    variables.computeIfAbsent( name + "i",
+        k -> solver.makeNumVar( NEGATIVE_INFINITY, POSITIVE_INFINITY, name + "i" ) );
+    variables.computeIfAbsent( name + "j",
+        k -> solver.makeNumVar( NEGATIVE_INFINITY, POSITIVE_INFINITY, name + "j" ) );
   }
 }
