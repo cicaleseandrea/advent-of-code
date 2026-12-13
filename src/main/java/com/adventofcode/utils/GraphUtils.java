@@ -1,12 +1,14 @@
 package com.adventofcode.utils;
 
 import static java.util.Comparator.comparingLong;
+import static java.util.Comparator.naturalOrder;
 
 import com.google.common.base.Preconditions;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.Map;
+import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.Queue;
 import java.util.Set;
@@ -52,13 +54,13 @@ public class GraphUtils {
     return computeShortestPaths( start, end -> false, getNeighbours, getNeighbourDistance );
   }
 
-  public static <T> long computeShortestPath(final T start, final Predicate<T> end,
+  public static <T> Optional<Long> computeShortestPath(final T start, final Predicate<T> end,
       final Function<T, Collection<T>> getNeighbours) {
     final Map<T, Long> distances = computeShortestPaths( start, end, getNeighbours );
     return getShortest( distances, end );
   }
 
-  public static <T> long computeShortestPath(final T start, final Predicate<T> end,
+  public static <T> Optional<Long> computeShortestPath(final T start, final Predicate<T> end,
       final Function<T, Collection<T>> getNeighbours,
       final ToLongBiFunction<T, T> getNeighbourDistance) {
     final Map<T, Long> distances = computeShortestPaths( start, end, getNeighbours,
@@ -66,7 +68,7 @@ public class GraphUtils {
     return getShortest( distances, end );
   }
 
-  public static <T> long computeShortestPathAStar(final T start, final Predicate<T> end,
+  public static <T> Optional<Long> computeShortestPathAStar(final T start, final Predicate<T> end,
       final Function<T, Collection<T>> getNeighbours, final ToLongFunction<T> heuristic) {
     final Map<T, Long> distances = computeShortestPathsAStar( start, end, getNeighbours,
         heuristic );
@@ -129,8 +131,8 @@ public class GraphUtils {
     return distances;
   }
 
-  private static <T> long getShortest(final Map<T, Long> distances, final Predicate<T> end) {
-    return distances.keySet().stream().filter( end ).mapToLong( distances::get ).min()
-        .orElseThrow( () -> new IllegalArgumentException( "Could not reach the end" ) );
+  private static <T> Optional<Long> getShortest(final Map<T, Long> distances,
+      final Predicate<T> end) {
+    return distances.keySet().stream().filter( end ).map( distances::get ).min( naturalOrder() );
   }
 }

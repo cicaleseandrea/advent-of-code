@@ -42,7 +42,7 @@ class AoC172023 implements Solution {
     final Predicate<State> isEnd = state -> state.position().equals( end );
     return GraphUtils.computeShortestPath( start, walkedEnough.and( isEnd ),
         state -> getNext( state, grid, minSteps, maxSteps ),
-        (prev, state) -> getDistance( state, grid ) );
+        (prev, state) -> getDistance( state, grid ) ).orElseThrow();
   }
 
   private static Collection<State> getNext(final State state, final int[][] grid,

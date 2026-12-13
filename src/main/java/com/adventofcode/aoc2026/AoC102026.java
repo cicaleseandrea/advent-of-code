@@ -43,7 +43,7 @@ class AoC102026 implements Solution {
     final List<Point> robots = getPositions( grid, AT );
     return robots.stream()
         .mapToLong( robot -> computeShortestPath( robot, coord -> isShelter( coord, grid ),
-            coord -> getNeighbours( coord, grid ) ) )
+            coord -> getNeighbours( coord, grid ) ).orElseThrow() )
         .sum();
   }
 
@@ -57,7 +57,7 @@ class AoC102026 implements Solution {
         coords -> coords.stream().allMatch( coord -> isShelter( coord, grid ) ),
         coords -> getNeighbours( coords, grid ),
         coords -> getMaxDistanceToShelter( coords, distancesToShelters )
-    );
+    ).orElseThrow();
   }
 
   private long getMaxDistanceToShelter(final List<Point> robots,
